@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Suprimentos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --navy: #16324A;
+    --navy-light: #234a6b;
+    --steel: #5B7A99;
+    --amber: #D9852F;
+    --amber-bg: #FCF0E1;
+    --red: #B23A2E;
+    --red-bg: #FBEAE7;
+    --yellow: #B8892B;
+    --yellow-bg: #FBF3DF;
+    --green: #2E6E52;
+    --green-bg: #E7F2EC;
+    --gray: #6B7684;
+    --gray-bg: #EEF0F2;
+    --purple: #6E5A9E;
+    --purple-bg: #EFEBF7;
+    --bg: #F3F4F6;
+    --card: #FFFFFF;
+    --border: #DDE1E6;
+    --text: #212B36;
+    --text-dim: #5C6875;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  body{
+    font-family:'IBM Plex Sans', sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    padding:32px 24px 80px;
+    line-height:1.4;
+  }
+
+  .wrap{max-width:1560px; margin:0 auto;}
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:2px solid var(--navy);
+    padding-bottom:16px;
+    margin-bottom:20px;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  header h1{
+    font-size:26px;
+    font-weight:700;
+    color:var(--navy);
+    letter-spacing:-0.01em;
+  }
+  header p{
+    color:var(--text-dim);
+    font-size:14px;
+    margin-top:4px;
+  }
+  .header-actions{display:flex; gap:8px; align-items:center;}
+  .header-actions input[type=file]{display:none;}
+
+  .btn{
+    font-family:inherit;
+    font-size:13px;
+    font-weight:600;
+    padding:9px 16px;
+    border-radius:4px;
+    border:1px solid var(--navy);
+    background:var(--navy);
+    color:#fff;
+    cursor:pointer;
+    transition:background .15s;
+  }
+  .btn:hover{background:var(--navy-light);}
+  .btn.secondary{
+    background:transparent;
+    color:var(--navy);
+  }
+  .btn.secondary:hover{background:#e9edf1;}
+  .btn.danger{border-color:var(--red); color:var(--red); background:transparent;}
+  .btn.danger:hover{background:var(--red-bg);}
+  .btn.ghost{border-color:var(--border); color:var(--text-dim); background:transparent;}
+  .btn.ghost:hover{background:var(--gray-bg);}
+  .btn.small{padding:6px 12px; font-size:12px;}
+
+  /* Tabs */
+  .tabs{
+    display:flex;
+    gap:4px;
+    margin-bottom:22px;
+    border-bottom:1px solid var(--border);
+  }
+  .tab-btn{
+    font-family:inherit;
+    font-size:13.5px;
+    font-weight:600;
+    padding:10px 18px;
+    border:none;
+    background:none;
+    color:var(--text-dim);
+    cursor:pointer;
+    border-bottom:2px solid transparent;
+    margin-bottom:-1px;
+  }
+  .tab-btn.active{color:var(--navy); border-bottom-color:var(--navy);}
+  .tab-btn:hover{color:var(--navy);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  /* KPIs */
+  .kpis{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:14px;
+    margin-bottom:22px;
+  }
+  .kpi{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-left:4px solid var(--steel);
+    border-radius:4px;
+    padding:16px 18px;
+  }
+  .kpi.k-atrasado{border-left-color:var(--red);}
+  .kpi.k-urgente{border-left-color:var(--amber);}
+  .kpi.k-fechado{border-left-color:var(--green);}
+  .kpi .num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:28px;
+    font-weight:600;
+    color:var(--navy);
+  }
+  .kpi.k-atrasado .num{color:var(--red);}
+  .kpi.k-urgente .num{color:var(--amber);}
+  .kpi.k-fechado .num{color:var(--green);}
+  .kpi .label{
+    font-size:12.5px;
+    color:var(--text-dim);
+    margin-top:2px;
+  }
+
+  .toolbar{
+    display:flex;
+    justify-content:flex-end;
+    gap:8px;
+    margin-bottom:14px;
+  }
+
+  /* Table */
+  .table-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:4px;
+    overflow-x:auto;
+  }
+  table{width:100%; min-width:1080px; border-collapse:collapse;}
+  thead th{
+    text-align:left;
+    font-size:11px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    color:var(--text-dim);
+    background:#F8F9FA;
+    padding:11px 14px;
+    border-bottom:1px solid var(--border);
+    white-space:nowrap;
+  }
+  tbody td{
+    padding:12px 14px;
+    font-size:13.5px;
+    border-bottom:1px solid var(--border);
+    vertical-align:middle;
+  }
+  tbody tr.main-row:hover{background:#FAFBFC;}
+  tbody tr.detail-row td{
+    background:#FAFBFC;
+    padding:14px 14px 16px 40px;
+    border-bottom:1px solid var(--border);
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  .detail-grid{
+    display:grid;
+    grid-template-columns:repeat(4, minmax(140px,1fr));
+    gap:14px;
+  }
+  .detail-grid div span{
+    display:block;
+    font-size:10.5px;
+    font-weight:600;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    margin-bottom:3px;
+    letter-spacing:0.02em;
+  }
+  .detail-grid div strong{
+    font-size:13px;
+    font-weight:500;
+    color:var(--text);
+  }
+
+  .tag{
+    display:inline-block;
+    font-size:11px;
+    font-weight:600;
+    padding:3px 9px;
+    border-radius:3px;
+    white-space:nowrap;
+  }
+  .st-previsto{background:var(--gray-bg); color:var(--gray);}
+  .st-cotado{background:#E4EBF3; color:var(--steel);}
+  .st-fechado{background:var(--green-bg); color:var(--green);}
+
+  .h-aprovado{background:var(--green-bg); color:var(--green);}
+  .h-reprovado{background:var(--red-bg); color:var(--red);}
+  .h-em_analise{background:var(--yellow-bg); color:var(--yellow);}
+  .h-em_cadastramento{background:var(--gray-bg); color:var(--gray);}
+
+  .e-contratacao{background:var(--purple-bg); color:var(--purple);}
+  .e-analise_engenharia{background:#E4EBF3; color:var(--steel);}
+  .e-indefinido{background:var(--gray-bg); color:var(--gray);}
+
+  .f-aguardando_aprovacao{background:#E4EBF3; color:var(--steel);}
+  .f-documentacao_pendente{background:var(--amber-bg); color:var(--amber);}
+  .f-aprovado{background:var(--green-bg); color:var(--green);}
+  .f-reprovado{background:var(--red-bg); color:var(--red);}
+  .f-cancelado{background:var(--gray-bg); color:var(--gray);}
+
+  .ct-analise_engenharia{background:#E4EBF3; color:var(--steel);}
+  .ct-em_contratacao{background:var(--purple-bg); color:var(--purple);}
+  .ct-contratado{background:var(--green-bg); color:var(--green);}
+
+  .clock{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    font-weight:600;
+    padding:4px 10px;
+    border-radius:3px;
+    white-space:nowrap;
+  }
+  .clock svg{width:13px; height:13px; flex-shrink:0;}
+  .c-ok{background:var(--green-bg); color:var(--green);}
+  .c-atencao{background:var(--yellow-bg); color:var(--yellow);}
+  .c-urgente{background:var(--amber-bg); color:var(--amber);}
+  .c-atrasado{background:var(--red-bg); color:var(--red);}
+  .c-fechado{background:var(--gray-bg); color:var(--gray);}
+  .c-neutro{background:var(--gray-bg); color:var(--text-dim);}
+
+  .row-actions{display:flex; gap:4px;}
+  .icon-btn{
+    background:none;
+    border:none;
+    cursor:pointer;
+    color:var(--text-dim);
+    font-size:14px;
+    padding:3px 5px;
+    border-radius:3px;
+    line-height:1;
+  }
+  .icon-btn:hover{background:var(--gray-bg); color:var(--text);}
+
+  .empty{
+    padding:48px 20px;
+    text-align:center;
+    color:var(--text-dim);
+    font-size:14px;
+  }
+
+  /* Charts */
+  .charts-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(360px, 1fr));
+    gap:20px;
+  }
+  .chart-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-top:3px solid var(--navy);
+    border-radius:6px;
+    padding:26px 28px 24px;
+    box-shadow:0 2px 10px rgba(22,50,74,0.07);
+  }
+  .chart-card-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:20px;
+    padding-bottom:12px;
+    border-bottom:1px solid var(--border);
+  }
+  .chart-card h3{
+    font-size:15.5px;
+    font-weight:700;
+    color:var(--navy);
+    letter-spacing:-0.01em;
+  }
+  .chart-card .chart-sub{
+    font-size:12px;
+    color:var(--text-dim);
+    margin-bottom:16px;
+  }
+  .chart-body{
+    display:flex;
+    align-items:center;
+    gap:30px;
+    flex-wrap:wrap;
+  }
+  .legend{display:flex; flex-direction:column; gap:0; flex:1; min-width:180px;}
+  .legend-item{
+    display:flex; align-items:center; gap:10px; font-size:13.5px;
+    padding:9px 0;
+    border-bottom:1px solid #EEF0F2;
+  }
+  .legend-item:last-child{border-bottom:none;}
+  .legend-swatch{width:12px; height:12px; border-radius:3px; flex-shrink:0;}
+  .legend-label{flex:1; color:var(--text); font-weight:500;}
+  .legend-val{font-family:'IBM Plex Mono', monospace; font-weight:700; color:var(--navy); font-size:13px; white-space:nowrap;}
+
+  /* Modal */
+  .overlay{
+    display:none;
+    position:fixed; inset:0;
+    background:rgba(22,50,74,0.45);
+    align-items:flex-start;
+    justify-content:center;
+    padding:40px 16px;
+    overflow-y:auto;
+    z-index:50;
+  }
+  .overlay.open{display:flex;}
+  .modal{
+    background:var(--card);
+    border-radius:6px;
+    width:100%;
+    max-width:640px;
+    box-shadow:0 12px 32px rgba(0,0,0,0.18);
+  }
+  .modal-head{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:18px 22px;
+    border-bottom:1px solid var(--border);
+  }
+  .modal-head h2{font-size:16px; font-weight:700; color:var(--navy);}
+  .modal-close{background:none; border:none; font-size:18px; cursor:pointer; color:var(--text-dim);}
+  .modal-body{padding:20px 22px; display:flex; flex-direction:column; gap:16px;}
+  .modal-foot{
+    padding:16px 22px; border-top:1px solid var(--border);
+    display:flex; justify-content:flex-end; gap:8px;
+  }
+
+  .section-label{
+    font-size:11px; font-weight:700; text-transform:uppercase;
+    letter-spacing:0.04em; color:var(--steel);
+    margin-bottom:-4px;
+  }
+
+  .field-row{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .field-row .field-full{grid-column:1 / -1;}
+  .field label{
+    display:block;
+    font-size:11.5px;
+    font-weight:600;
+    color:var(--text-dim);
+    margin-bottom:5px;
+    text-transform:uppercase;
+    letter-spacing:0.02em;
+  }
+  .field input, .field select{
+    width:100%;
+    font-family:inherit;
+    font-size:13.5px;
+    padding:8px 10px;
+    border:1px solid var(--border);
+    border-radius:4px;
+    background:#fff;
+    color:var(--text);
+  }
+  .field input:focus, .field select:focus{
+    outline:none;
+    border-color:var(--steel);
+  }
+  .field input:disabled{
+    background:var(--gray-bg);
+    color:var(--text-dim);
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  /* Doc checklist */
+  .doc-box{
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:12px 14px;
+    background:#FAFBFC;
+  }
+  .doc-add-row{display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;}
+  .doc-add-row input{
+    flex:1;
+    font-family:inherit;
+    font-size:13px;
+    padding:7px 9px;
+    border:1px solid var(--border);
+    border-radius:4px;
+  }
+  .doc-list{display:flex; flex-direction:column; gap:6px;}
+  .doc-item{display:flex; align-items:center; gap:8px; font-size:13px;}
+  .doc-item input[type=checkbox]{width:15px; height:15px; flex-shrink:0;}
+  .doc-item label{flex:1; font-size:13px; font-weight:400; text-transform:none; letter-spacing:0; color:var(--text);}
+  .doc-item.resolved label{color:var(--text-dim); text-decoration:line-through;}
+  .doc-empty{font-size:12.5px; color:var(--text-dim);}
+  .match-item{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:7px 0; border-bottom:1px solid var(--border); font-size:12.5px;
+  }
+  .match-item:last-child{border-bottom:none;}
+  .match-item .match-name{font-weight:600; color:var(--text);}
+  .match-item .match-cnpj{color:var(--text-dim); font-family:'IBM Plex Mono',monospace; font-size:11.5px;}
+
+  .receipt-box{
+    border:1px dashed var(--steel);
+    border-radius:4px;
+    padding:12px 14px;
+    display:flex; align-items:end; gap:10px; flex-wrap:wrap;
+  }
+  .receipt-box .field{flex:1; min-width:160px;}
+  .receipt-note{font-size:11.5px; color:var(--text-dim); margin-top:6px;}
+
+  /* Relatório para PDF/impressão */
+  .print-only{display:none;}
+  .report-header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom:3px solid var(--navy);
+    padding-bottom:14px; margin-bottom:22px;
+  }
+  .report-header h1{font-size:24px; font-weight:700; color:var(--navy);}
+  .report-header p{font-size:13px; color:var(--text-dim); margin-top:3px;}
+  .report-header .report-date{font-size:12px; color:var(--text-dim); font-family:'IBM Plex Mono',monospace;}
+  .report-summary{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:26px;
+  }
+  .report-stat{
+    border:1px solid var(--border); border-left:4px solid var(--steel); border-radius:4px; padding:12px 14px;
+  }
+  .report-stat.rs-aprovado{border-left-color:var(--green);}
+  .report-stat.rs-reprovado{border-left-color:var(--red);}
+  .report-stat.rs-pendente{border-left-color:var(--amber);}
+  .report-stat.rs-cancelado{border-left-color:var(--gray);}
+  .report-stat .num{font-family:'IBM Plex Mono',monospace; font-size:24px; font-weight:700; color:var(--navy);}
+  .report-stat .label{font-size:11px; color:var(--text-dim); margin-top:2px;}
+  .report-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .report-card{
+    border:1px solid var(--border); border-left:5px solid var(--steel); border-radius:6px;
+    padding:14px 16px; break-inside:avoid; page-break-inside:avoid;
+  }
+  .report-card.rc-aprovado{border-left-color:var(--green);}
+  .report-card.rc-reprovado{border-left-color:var(--red);}
+  .report-card.rc-documentacao_pendente{border-left-color:var(--amber);}
+  .report-card.rc-aguardando_aprovacao{border-left-color:var(--steel);}
+  .report-card.rc-cancelado{border-left-color:var(--gray);}
+  .report-card h4{font-size:14.5px; font-weight:700; color:var(--navy); margin-bottom:4px;}
+  .report-card .report-meta{font-size:11.5px; color:var(--text-dim); margin-bottom:8px; line-height:1.6;}
+  .report-card .report-meta .mono{color:var(--text);}
+  .report-card .report-counters{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;}
+  .report-docs{border-top:1px solid var(--border); padding-top:8px; margin-top:2px;}
+  .report-docs .doc-row{display:flex; align-items:center; gap:6px; font-size:12px; padding:2px 0;}
+  .report-docs .doc-row.done{color:var(--text-dim); text-decoration:line-through;}
+  .report-docs .doc-mark{font-weight:700; width:14px; flex-shrink:0;}
+  .report-docs .doc-mark.ok{color:var(--green);}
+  .report-docs .doc-mark.pend{color:var(--amber);}
+  .report-empty-docs{font-size:12px; color:var(--text-dim); font-style:italic;}
+
+  @media print{
+    @page{ margin:16mm; }
+    body{padding:0; background:#fff;}
+    .wrap{display:none;}
+    .print-only{display:block !important;}
+    *{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+    .report-card{ break-inside:avoid; }
+  }
+
+  @media (max-width:900px){
+    .kpis{grid-template-columns:repeat(2,1fr);}
+    .field-row{grid-template-columns:1fr;}
+    .detail-grid{grid-template-columns:1fr 1fr;}
+    .charts-grid{grid-template-columns:1fr;}
+    table, thead, tbody, th, td, tr{display:block;}
+    thead{display:none;}
+    tbody tr.main-row{border-bottom:1px solid var(--border); padding:10px 14px;}
+    tbody td{border:none; padding:4px 0;}
+    tbody td:before{
+      content: attr(data-label);
+      font-size:10.5px;
+      font-weight:600;
+      color:var(--text-dim);
+      text-transform:uppercase;
+      display:block;
+    }
+    tbody tr.detail-row td{padding-left:14px;}
+  }
+</style>
+</head>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgenjs.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-analytics.js";
+  import {
+    getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc,
+    serverTimestamp, query, orderBy
+  } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCk1hdv3h8A2gDOcaZDRuRtceDiG2bvXOc",
+    authDomain: "kz-planejamento-e-custos.firebaseapp.com",
+    projectId: "kz-planejamento-e-custos",
+    storageBucket: "kz-planejamento-e-custos.firebasestorage.app",
+    messagingSenderId: "755715307647",
+    appId: "1:755715307647:web:c7980cb07fd3338fbae74a",
+    measurementId: "G-WDY77Y06PX"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  try { getAnalytics(app); } catch(e) { /* analytics pode falhar em file:// ou com bloqueador; ignora */ }
+  const db = getFirestore(app);
+  const COLECAO = 'planos_suprimentos_copias';
+
+  window.__fbSalvarCopia = async function(nome, payloadObj){
+    const ref = doc(collection(db, COLECAO));
+    await setDoc(ref, {
+      nome: nome,
+      criadoEm: serverTimestamp(),
+      dados: JSON.stringify(payloadObj)
+    });
+    return ref.id;
+  };
+
+  window.__fbSalvarPrincipal = async function(payloadObj){
+    const ref = doc(db, COLECAO, 'principal');
+    await setDoc(ref, {
+      nome: 'Salvamento rápido (Principal)',
+      criadoEm: serverTimestamp(),
+      dados: JSON.stringify(payloadObj)
+    });
+    return ref.id;
+  };
+
+  window.__fbListarCopias = async function(){
+    const q = query(collection(db, COLECAO), orderBy('criadoEm', 'desc'));
+    const snap = await getDocs(q);
+    const lista = [];
+    snap.forEach(d => {
+      const v = d.data();
+      lista.push({
+        id: d.id,
+        nome: v.nome || '(sem nome)',
+        criadoEm: v.criadoEm && v.criadoEm.toDate ? v.criadoEm.toDate() : null
+      });
+    });
+    return lista;
+  };
+
+  window.__fbCarregarCopia = async function(id){
+    const ref = doc(db, COLECAO, id);
+    const snap = await getDoc(ref);
+    if(!snap.exists()) throw new Error('Cópia não encontrada.');
+    return JSON.parse(snap.data().dados);
+  };
+
+  window.__fbExcluirCopia = async function(id){
+    await deleteDoc(doc(db, COLECAO, id));
+  };
+
+  window.__fbPronto = true;
+</script>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Plano de Suprimentos</h1>
+      <p>Controle de fechamento com fornecedores — TECON Salvador</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn secondary" id="btnImport">Importar JSON</button>
+      <input type="file" id="fileImport" accept="application/json">
+      <button class="btn secondary" id="btnExport">Exportar JSON</button>
+      <button class="btn secondary" id="btnCloudQuickSave">☁ Salvar na nuvem</button>
+      <button class="btn secondary" id="btnCloudSaveOpen">☁ Salvar cópia</button>
+      <button class="btn secondary" id="btnCloudLoadOpen">☁ Carregar da nuvem</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="cadastro">Cadastro</button>
+    <button class="tab-btn" data-tab="graficos">Gráficos</button>
+    <button class="tab-btn" data-tab="homologacao">Homologação</button>
+    <button class="tab-btn" data-tab="contratacao">Status de Contratação</button>
+  </div>
+
+  <!-- ABA CADASTRO -->
+  <div class="tab-panel active" id="tabCadastro">
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="num" id="kpiTotal">0</div>
+        <div class="label">Itens no plano</div>
+      </div>
+      <div class="kpi k-atrasado">
+        <div class="num" id="kpiAtrasado">0</div>
+        <div class="label">Atrasados p/ fechar</div>
+      </div>
+      <div class="kpi k-urgente">
+        <div class="num" id="kpiUrgente">0</div>
+        <div class="label">Críticos (≤ 7 dias)</div>
+      </div>
+      <div class="kpi k-fechado">
+        <div class="num" id="kpiFechado">0</div>
+        <div class="label">Já fechados</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn" id="btnOpenModal">+ Adicionar item</button>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Insumo</th>
+            <th>Empresa</th>
+            <th>Homologação</th>
+            <th>Status</th>
+            <th>Etapa</th>
+            <th>Entrega</th>
+            <th>Necessidade na obra</th>
+            <th>Relógio</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="emptyState" style="display:none;">
+        Nenhum item cadastrado ainda. Clique em "Adicionar item" para começar.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ABA GRÁFICOS -->
+  <div class="tab-panel" id="tabGraficos">
+    <div class="charts-grid">
+
+      <div class="chart-card">
+        <div class="chart-card-head">
+          <h3>Homologação de fornecedores</h3>
+          <button class="btn small ghost" onclick="gerarImagemGrafico('chartHomolog', 'homologacao_fornecedores')">🖼 Gerar imagem</button>
+        </div>
+        <div class="chart-body" id="chartHomolog"></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-head">
+          <h3>Etapa dos itens</h3>
+          <button class="btn small ghost" onclick="gerarImagemGrafico('chartEtapa', 'etapa_itens')">🖼 Gerar imagem</button>
+        </div>
+        <div class="chart-sub">Contagem por item do plano</div>
+        <div class="chart-body" id="chartEtapa"></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-head">
+          <h3>Status de Contratação</h3>
+          <button class="btn small ghost" onclick="gerarImagemGrafico('chartContratacao', 'status_contratacao')">🖼 Gerar imagem</button>
+        </div>
+        <div class="chart-sub">Contagem de atividades por etapa</div>
+        <div class="chart-body" id="chartContratacao"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ABA HOMOLOGAÇÃO -->
+  <div class="tab-panel" id="tabHomologacao">
+
+    <div class="toolbar">
+      <button class="btn secondary" id="btnExtractPDF">Extrair PDF</button>
+      <button class="btn secondary" id="btnExtractImagemF">🖼 Gerar imagem</button>
+      <button class="btn secondary" id="btnExtractPPTX">Exportar PowerPoint</button>
+      <button class="btn" id="btnOpenModalF">+ Adicionar fornecedor</button>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Razão social</th>
+            <th>Material</th>
+            <th>CNPJ</th>
+            <th>E-mail</th>
+            <th>Telefone</th>
+            <th>Status</th>
+            <th>Contadores</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbodyF"></tbody>
+      </table>
+      <div class="empty" id="emptyStateF" style="display:none;">
+        Nenhum fornecedor cadastrado ainda. Clique em "Adicionar fornecedor" para começar.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ABA STATUS DE CONTRATAÇÃO -->
+  <div class="tab-panel" id="tabContratacao">
+
+    <div class="toolbar">
+      <button class="btn" id="btnOpenModalC">+ Adicionar contratação</button>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Material</th>
+            <th>Fornecedores vinculados</th>
+            <th>Data meta</th>
+            <th>Data prevista</th>
+            <th>Status</th>
+            <th>Cronômetro</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbodyC"></tbody>
+      </table>
+      <div class="empty" id="emptyStateC" style="display:none;">
+        Nenhuma contratação cadastrada ainda. Clique em "Adicionar contratação" para começar.
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Relatório para impressão / PDF -->
+<div class="print-only" id="printReport"></div>
+
+<!-- Modal Item -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">Adicionar item</h2>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="section-label">Cronograma</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Item cronograma</label>
+          <input type="text" id="inItemCronograma" placeholder="ex: 3.2.1">
+        </div>
+        <div class="field">
+          <label>Descrição do cronograma</label>
+          <input type="text" id="inDescCronograma" placeholder="Descrição da atividade">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Início da atividade</label>
+          <input type="date" id="inDataCronogramaInicio">
+        </div>
+        <div class="field">
+          <label>Fim da atividade</label>
+          <input type="date" id="inDataCronogramaFim">
+        </div>
+      </div>
+
+      <div class="section-label">Fornecedor</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Empresa</label>
+          <input type="text" id="inEmpresa" placeholder="Nome fantasia">
+        </div>
+        <div class="field">
+          <label>CNPJ</label>
+          <input type="text" id="inCnpj" placeholder="00.000.000/0000-00">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Razão social</label>
+          <input type="text" id="inRazaoSocial" placeholder="Razão social">
+        </div>
+        <div class="field">
+          <label>Status homologação</label>
+          <select id="inHomologacao">
+            <option value="em_cadastramento">Em cadastramento</option>
+            <option value="em_analise">Em análise</option>
+            <option value="aprovado">Aprovado</option>
+            <option value="reprovado">Reprovado</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-label">Suprimento</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Insumo</label>
+          <input type="text" id="inInsumo" placeholder="Descrição do insumo">
+        </div>
+        <div class="field">
+          <label>NCM</label>
+          <input type="text" id="inNcm" placeholder="0000.00.00">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Status compra</label>
+          <select id="inStatus">
+            <option value="previsto">Previsto</option>
+            <option value="cotado">Cotado</option>
+            <option value="fechado">Fechado</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Período de entrega (dias)</label>
+          <input type="number" id="inPrazo" min="0" placeholder="ex: 30">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field field-full">
+          <label>Necessidade na obra (calculado)</label>
+          <input type="text" id="inData" readonly disabled placeholder="Preencha cronograma e entrega">
+        </div>
+      </div>
+
+      <div class="section-label">Execução</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Etapa</label>
+          <select id="inEtapa">
+            <option value="">— Selecione —</option>
+            <option value="analise_engenharia">Análise de engenharia</option>
+            <option value="contratacao">Contratação</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Local de entrega</label>
+          <input type="text" id="inLocalEntrega" placeholder="ex: WSF3">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field field-full">
+          <label>Tipo de logística</label>
+          <select id="inLogistica">
+            <option value="">— Selecione —</option>
+            <option value="cif">CIF</option>
+            <option value="fob">FOB</option>
+          </select>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="btnCancel">Cancelar</button>
+      <button class="btn" id="btnSave">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Fornecedor -->
+<div class="overlay" id="overlayF">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitleF">Adicionar fornecedor</h2>
+      <button class="modal-close" id="modalCloseF">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="section-label">Dados do fornecedor</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Razão social</label>
+          <input type="text" id="fRazaoSocial" placeholder="Razão social">
+        </div>
+        <div class="field">
+          <label>CNPJ</label>
+          <input type="text" id="fCnpj" placeholder="00.000.000/0000-00">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>E-mail</label>
+          <input type="text" id="fEmail" placeholder="contato@fornecedor.com">
+        </div>
+        <div class="field">
+          <label>Telefone</label>
+          <input type="text" id="fTelefone" placeholder="(00) 00000-0000">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field field-full">
+          <label>Material</label>
+          <input type="text" id="fMaterial" placeholder="Material(is) fornecido(s), separados por vírgula">
+        </div>
+      </div>
+
+      <div class="section-label">Homologação</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Status</label>
+          <select id="fStatus">
+            <option value="aguardando_aprovacao">Aguardando aprovação</option>
+            <option value="documentacao_pendente">Documentação pendente</option>
+            <option value="aprovado">Aprovado</option>
+            <option value="reprovado">Reprovado</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Data de envio para homologação</label>
+          <input type="date" id="fDataEnvio">
+        </div>
+      </div>
+
+      <div class="field-row" id="blocoDataDecisao" style="display:none;">
+        <div class="field field-full">
+          <label id="labelDataDecisao">Data da decisão</label>
+          <input type="date" id="fDataDecisaoInput">
+        </div>
+      </div>
+
+      <div id="blocoDocPendente" style="display:none; display:flex; flex-direction:column; gap:14px;">
+        <div class="field">
+          <label>Data de solicitação da documentação</label>
+          <input type="date" id="fDataSolicitacao">
+        </div>
+
+        <div class="field">
+          <label>Documentações pendentes</label>
+          <div class="receipt-note" style="margin:-4px 0 8px;">Marque o documento quando ele for entregue.</div>
+          <div class="doc-box">
+            <div class="doc-add-row">
+              <input type="text" id="fDocNovo" placeholder="Nome do documento (ex: Certidão negativa)">
+              <button class="btn small secondary" id="btnAddDoc" type="button">Adicionar</button>
+              <button class="btn small ghost" id="btnLoadDefaultDocs" type="button">Carregar padrão</button>
+            </div>
+            <div class="doc-list" id="docList"></div>
+            <div class="doc-empty" id="docEmpty">Nenhum documento adicionado ainda.</div>
+          </div>
+        </div>
+
+        <div class="receipt-box">
+          <div class="field">
+            <label>Data de recebimento da documentação</label>
+            <input type="date" id="fDataRecebimento">
+          </div>
+          <button class="btn small" id="btnConfirmRecebimento" type="button">Confirmar recebimento</button>
+        </div>
+        <div class="receipt-note">Ao confirmar, o status muda para "Aguardando aprovação", o contador de envio reinicia a partir dessa data e o contador de solicitação de documentação é encerrado.</div>
+      </div>
+
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="btnCancelF">Cancelar</button>
+      <button class="btn" id="btnSaveF">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Salvar Cópia (Nuvem) -->
+<div class="overlay" id="overlayCloudSave">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-head">
+      <h2>Salvar cópia na nuvem</h2>
+      <button class="modal-close" id="cloudSaveClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Nome da cópia</label>
+        <input type="text" id="cloudSaveNome" placeholder="ex: Plano de Suprimentos - 14/09">
+      </div>
+      <div class="receipt-note" id="cloudSaveStatus"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="cloudSaveCancel">Cancelar</button>
+      <button class="btn" id="cloudSaveConfirm">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Carregar da Nuvem -->
+<div class="overlay" id="overlayCloudLoad">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <h2>Carregar dados da nuvem</h2>
+      <button class="modal-close" id="cloudLoadClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="cloudLoadList" class="doc-box">
+        <div class="doc-empty">Carregando lista de cópias salvas...</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="cloudLoadCancel">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Contratação -->
+<div class="overlay" id="overlayC">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitleC">Adicionar contratação</h2>
+      <button class="modal-close" id="modalCloseC">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="section-label">Material</div>
+      <div class="field-row">
+        <div class="field field-full">
+          <label>Material</label>
+          <input type="text" id="cMaterial" list="materiaisList" placeholder="ex: AÇO CA 50" autocomplete="off">
+          <datalist id="materiaisList"></datalist>
+        </div>
+      </div>
+      <div class="field">
+        <label>Fornecedores encontrados na Homologação</label>
+        <div class="doc-box" id="cFornecedoresMatch">
+          <div class="doc-empty">Digite o material para localizar fornecedores homologados ou em homologação.</div>
+        </div>
+      </div>
+
+      <div class="section-label">Prazos</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Data meta</label>
+          <input type="date" id="cDataMeta">
+        </div>
+        <div class="field">
+          <label>Data prevista</label>
+          <input type="date" id="cDataPrevista">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field field-full">
+          <label>Status</label>
+          <select id="cStatus">
+            <option value="analise_engenharia">Em análise de engenharia</option>
+            <option value="em_contratacao">Em contratação</option>
+            <option value="contratado">Contratado</option>
+          </select>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="btnCancelC">Cancelar</button>
+      <button class="btn" id="btnSaveC">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let items = [];
+let editingId = null;
+let expandedId = null;
+
+function uid(){ return 'i' + Date.now() + Math.random().toString(16).slice(2); }
+
+function parseDate(str){
+  if(!str) return null;
+  const [y,m,d] = str.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+
+function addDays(date, days){
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function daysBetween(a, b){
+  const MS = 24*60*60*1000;
+  const da = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+  const db = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round((db - da) / MS);
+}
+
+function fmtDate(date){
+  return date ? date.toLocaleDateString('pt-BR') : '—';
+}
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function computeItem(item){
+  const inicio = parseDate(item.dataCronogramaInicio);
+  const necessidade = inicio ? addDays(inicio, -Number(item.periodoEntrega || 0)) : null;
+  const prazoLimite = necessidade;
+  const hoje = new Date();
+  const diasRestantes = necessidade ? daysBetween(hoje, prazoLimite) : null;
+
+  let urgencia, urgLabel;
+  if(item.status === 'fechado'){
+    urgencia = 'fechado'; urgLabel = 'Fechado';
+  } else if(diasRestantes === null){
+    urgencia = 'ok'; urgLabel = '—';
+  } else if(diasRestantes < 0){
+    urgencia = 'atrasado'; urgLabel = `Atrasado ${Math.abs(diasRestantes)}d`;
+  } else if(diasRestantes <= 7){
+    urgencia = 'urgente'; urgLabel = `${diasRestantes}d restantes`;
+  } else if(diasRestantes <= 15){
+    urgencia = 'atencao'; urgLabel = `${diasRestantes}d restantes`;
+  } else {
+    urgencia = 'ok'; urgLabel = `${diasRestantes}d restantes`;
+  }
+
+  return { necessidade, prazoLimite, diasRestantes, urgencia, urgLabel };
+}
+
+const clockIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.2 2"/></svg>`;
+
+const STATUS_LABELS = { previsto:'Previsto', cotado:'Cotado', fechado:'Fechado' };
+const HOMOLOG_LABELS = { em_cadastramento:'Em cadastramento', em_analise:'Em análise', aprovado:'Aprovado', reprovado:'Reprovado' };
+const ETAPA_LABELS = { analise_engenharia:'Análise de engenharia', contratacao:'Contratação', '':'Não definido' };
+
+function statusTagHtml(status){
+  const clsMap = { previsto:'st-previsto', cotado:'st-cotado', fechado:'st-fechado' };
+  return `<span class="tag ${clsMap[status]}">${STATUS_LABELS[status]}</span>`;
+}
+
+function homologTagHtml(h){
+  return `<span class="tag h-${h}">${HOMOLOG_LABELS[h]}</span>`;
+}
+
+function etapaTagHtml(e){
+  const key = e || '';
+  const cls = key === 'contratacao' ? 'e-contratacao' : key === 'analise_engenharia' ? 'e-analise_engenharia' : 'e-indefinido';
+  return `<span class="tag ${cls}">${ETAPA_LABELS[key]}</span>`;
+}
+
+function clockHtml(calc){
+  const clsMap = { ok:'c-ok', atencao:'c-atencao', urgente:'c-urgente', atrasado:'c-atrasado', fechado:'c-fechado' };
+  return `<span class="clock ${clsMap[calc.urgencia]}">${clockIcon}${calc.urgLabel}</span>`;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+function render(){
+  const tbody = document.getElementById('tbody');
+  const emptyState = document.getElementById('emptyState');
+
+  if(items.length === 0){
+    tbody.innerHTML = '';
+    emptyState.style.display = 'block';
+    updateKpis();
+    renderCharts();
+    return;
+  }
+  emptyState.style.display = 'none';
+
+  const enriched = items.map(it => ({ ...it, calc: computeItem(it) }));
+  enriched.sort((a,b) => {
+    if(a.status === 'fechado' && b.status !== 'fechado') return 1;
+    if(b.status === 'fechado' && a.status !== 'fechado') return -1;
+    return a.calc.diasRestantes - b.calc.diasRestantes;
+  });
+
+  tbody.innerHTML = enriched.map(it => {
+    const isOpen = expandedId === it.id;
+    const detailRow = isOpen ? `
+      <tr class="detail-row">
+        <td colspan="10">
+          <div class="detail-grid">
+            <div><span>Item cronograma</span><strong>${escapeHtml(it.itemCronograma) || '—'}</strong></div>
+            <div><span>Descrição do cronograma</span><strong>${escapeHtml(it.descCronograma) || '—'}</strong></div>
+            <div><span>Início da atividade</span><strong>${fmtDate(parseDate(it.dataCronogramaInicio))}</strong></div>
+            <div><span>Fim da atividade</span><strong>${fmtDate(parseDate(it.dataCronogramaFim))}</strong></div>
+            <div><span>CNPJ</span><strong>${escapeHtml(it.cnpj) || '—'}</strong></div>
+            <div><span>Razão social</span><strong>${escapeHtml(it.razaoSocial) || '—'}</strong></div>
+            <div><span>Local de entrega</span><strong>${escapeHtml(it.localEntrega) || '—'}</strong></div>
+            <div><span>Tipo de logística</span><strong>${it.logistica ? it.logistica.toUpperCase() : '—'}</strong></div>
+          </div>
+        </td>
+      </tr>` : '';
+
+    return `
+    <tr class="main-row">
+      <td>
+        <button class="icon-btn" title="Detalhes" onclick="toggleExpand('${it.id}')">${isOpen ? '▾' : '▸'}</button>
+      </td>
+      <td data-label="Insumo">${escapeHtml(it.insumo)}${it.ncm ? `<br><span style="font-size:11px;color:var(--text-dim);" class="mono">NCM ${escapeHtml(it.ncm)}</span>` : ''}</td>
+      <td data-label="Empresa">${escapeHtml(it.empresa)}</td>
+      <td data-label="Homologação">${homologTagHtml(it.homologacao)}</td>
+      <td data-label="Status">${statusTagHtml(it.status)}</td>
+      <td data-label="Etapa">${etapaTagHtml(it.etapa)}</td>
+      <td data-label="Entrega" class="mono">${it.periodoEntrega}d</td>
+      <td data-label="Necessidade na obra" class="mono">${fmtDate(it.calc.necessidade)}</td>
+      <td data-label="Relógio">${clockHtml(it.calc)}</td>
+      <td data-label="">
+        <div class="row-actions">
+          <button class="icon-btn" title="Editar" onclick="openEdit('${it.id}')">✎</button>
+          <button class="icon-btn" title="Marcar como fechado" onclick="toggleFechado('${it.id}')">✓</button>
+          <button class="icon-btn" title="Excluir" onclick="removeItem('${it.id}')">✕</button>
+        </div>
+      </td>
+    </tr>${detailRow}`;
+  }).join('');
+
+  updateKpis(enriched);
+  renderCharts();
+}
+
+function updateKpis(enriched){
+  const list = enriched || items.map(it => ({...it, calc: computeItem(it)}));
+  document.getElementById('kpiTotal').textContent = list.length;
+  document.getElementById('kpiAtrasado').textContent = list.filter(i => i.calc.urgencia === 'atrasado').length;
+  document.getElementById('kpiUrgente').textContent = list.filter(i => i.calc.urgencia === 'urgente').length;
+  document.getElementById('kpiFechado').textContent = list.filter(i => i.status === 'fechado').length;
+}
+
+function toggleExpand(id){
+  expandedId = expandedId === id ? null : id;
+  render();
+}
+
+function toggleFechado(id){
+  const it = items.find(i => i.id === id);
+  if(it) it.status = it.status === 'fechado' ? 'previsto' : 'fechado';
+  render();
+}
+
+function removeItem(id){
+  items = items.filter(i => i.id !== id);
+  render();
+}
+
+/* ---------- Gráficos ---------- */
+
+const DONUT_COLORS = {
+  aprovado: '#2E6E52', reprovado: '#B23A2E', em_analise: '#B8892B', em_cadastramento: '#6B7684',
+  contratacao: '#6E5A9E', analise_engenharia: '#5B7A99', indefinido: '#6B7684'
+};
+
+function buildDonutSVG(segments, centerLabel){
+  const size = 176, r = 72, cx = size/2, cy = size/2, stroke = 28;
+  const circumference = 2 * Math.PI * r;
+  let offsetAcc = 0;
+  const total = segments.reduce((s,seg) => s + seg.value, 0) || 1;
+  const circles = segments.filter(s => s.value > 0).map(seg => {
+    const frac = seg.value / total;
+    const dash = frac * circumference;
+    const gap = circumference - dash;
+    const circle = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${seg.color}" stroke-width="${stroke}"
+      stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${-offsetAcc}" transform="rotate(-90 ${cx} ${cy})"/>`;
+    offsetAcc += dash;
+    return circle;
+  }).join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${circles}
+    <circle cx="${cx}" cy="${cy}" r="${r - stroke/2 - 2}" fill="var(--card)"/>
+    <text x="${cx}" y="${cy-2}" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="26" font-weight="700" fill="var(--navy)">${total}</text>
+    <text x="${cx}" y="${cy+16}" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" font-weight="600" letter-spacing="0.04em" fill="var(--text-dim)">${(centerLabel||'').toUpperCase()}</text>
+  </svg>`;
+}
+
+function buildLegend(segments, total){
+  return `<div class="legend">${segments.map(seg => {
+    const pct = total > 0 ? Math.round((seg.value/total)*100) : 0;
+    return `<div class="legend-item">
+      <span class="legend-swatch" style="background:${seg.color}"></span>
+      <span class="legend-label">${seg.label}</span>
+      <span class="legend-val">${seg.value} (${pct}%)</span>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function gerarImagemGrafico(elementId, filename){
+  if(typeof html2canvas === 'undefined'){
+    alert('Não foi possível carregar o gerador de imagem (sem conexão com a internet). Tente novamente com internet disponível.');
+    return;
+  }
+  const el = document.getElementById(elementId);
+  html2canvas(el, {
+    backgroundColor: null,
+    scale: 3
+  }).then(canvas => {
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${filename}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }, 'image/png');
+  });
+}
+
+function renderCharts(){
+  const counts = { aprovado:0, reprovado:0, aguardando_aprovacao:0, documentacao_pendente:0, cancelado:0 };
+  fornecedores.forEach(f => { counts[f.status] = (counts[f.status]||0) + 1; });
+  const totalFornecedores = fornecedores.length;
+  const segH = [
+    { label:'Aprovada', value:counts.aprovado, color:DONUT_COLORS.aprovado },
+    { label:'Reprovada', value:counts.reprovado, color:DONUT_COLORS.reprovado },
+    { label:'Em análise', value:counts.aguardando_aprovacao, color:DONUT_COLORS.em_analise },
+    { label:'Aguardando documentação', value:counts.documentacao_pendente, color:'#D9852F' },
+    { label:'Cancelada', value:counts.cancelado, color:'#6B7684' },
+  ];
+  document.getElementById('chartHomolog').innerHTML = totalFornecedores === 0
+    ? '<div class="empty" style="padding:20px;">Sem fornecedores cadastrados ainda.</div>'
+    : buildDonutSVG(segH, 'Fornecedores') + buildLegend(segH, totalFornecedores);
+
+  const etapaCounts = { contratacao:0, analise_engenharia:0, indefinido:0 };
+  items.forEach(it => {
+    if(it.etapa === 'contratacao') etapaCounts.contratacao++;
+    else if(it.etapa === 'analise_engenharia') etapaCounts.analise_engenharia++;
+    else etapaCounts.indefinido++;
+  });
+  const segE = [
+    { label:'Contratação', value:etapaCounts.contratacao, color:DONUT_COLORS.contratacao },
+    { label:'Análise de engenharia', value:etapaCounts.analise_engenharia, color:DONUT_COLORS.analise_engenharia },
+    { label:'Não definido', value:etapaCounts.indefinido, color:DONUT_COLORS.indefinido },
+  ];
+  document.getElementById('chartEtapa').innerHTML = items.length === 0
+    ? '<div class="empty" style="padding:20px;">Sem dados ainda.</div>'
+    : buildDonutSVG(segE, 'Itens') + buildLegend(segE, items.length);
+
+  const ctCounts = { analise_engenharia:0, em_contratacao:0, contratado:0 };
+  contratacoes.forEach(c => { ctCounts[c.status] = (ctCounts[c.status]||0) + 1; });
+  const segC = [
+    { label:'Em análise de engenharia', value:ctCounts.analise_engenharia, color:DONUT_COLORS.analise_engenharia },
+    { label:'Em contratação', value:ctCounts.em_contratacao, color:DONUT_COLORS.contratacao },
+    { label:'Contratado', value:ctCounts.contratado, color:DONUT_COLORS.aprovado },
+  ];
+  document.getElementById('chartContratacao').innerHTML = contratacoes.length === 0
+    ? '<div class="empty" style="padding:20px;">Sem atividades cadastradas ainda.</div>'
+    : buildDonutSVG(segC, 'Atividades') + buildLegend(segC, contratacoes.length);
+}
+
+/* ---------- Abas ---------- */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    const map = { cadastro:'tabCadastro', graficos:'tabGraficos', homologacao:'tabHomologacao', contratacao:'tabContratacao' };
+    document.getElementById(map[btn.dataset.tab]).classList.add('active');
+    if(btn.dataset.tab === 'graficos') renderCharts();
+    if(btn.dataset.tab === 'homologacao') renderFornecedores();
+    if(btn.dataset.tab === 'contratacao') renderContratacoes();
+  });
+});
+
+// Modal handling (Item)
+const overlay = document.getElementById('overlay');
+const modalTitle = document.getElementById('modalTitle');
+
+function updateNecessidadeField(){
+  const inicioStr = document.getElementById('inDataCronogramaInicio').value;
+  const prazo = document.getElementById('inPrazo').value;
+  const field = document.getElementById('inData');
+  if(!inicioStr || prazo === ''){
+    field.value = '';
+    return;
+  }
+  const necessidade = addDays(parseDate(inicioStr), -Number(prazo));
+  field.value = fmtDate(necessidade);
+}
+document.getElementById('inDataCronogramaInicio').addEventListener('input', updateNecessidadeField);
+document.getElementById('inPrazo').addEventListener('input', updateNecessidadeField);
+
+function openModal(){ overlay.classList.add('open'); }
+function closeModal(){
+  overlay.classList.remove('open');
+  editingId = null;
+  clearForm();
+}
+
+function clearForm(){
+  ['inItemCronograma','inDescCronograma','inDataCronogramaInicio','inDataCronogramaFim','inEmpresa','inCnpj','inRazaoSocial','inInsumo','inNcm','inPrazo','inLocalEntrega']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('inData').value = '';
+  document.getElementById('inHomologacao').value = 'em_cadastramento';
+  document.getElementById('inStatus').value = 'previsto';
+  document.getElementById('inEtapa').value = '';
+  document.getElementById('inLogistica').value = '';
+}
+
+function openEdit(id){
+  const it = items.find(i => i.id === id);
+  if(!it) return;
+  editingId = id;
+  modalTitle.textContent = 'Editar item';
+  document.getElementById('inItemCronograma').value = it.itemCronograma || '';
+  document.getElementById('inDescCronograma').value = it.descCronograma || '';
+  document.getElementById('inDataCronogramaInicio').value = it.dataCronogramaInicio || '';
+  document.getElementById('inDataCronogramaFim').value = it.dataCronogramaFim || '';
+  document.getElementById('inEmpresa').value = it.empresa || '';
+  document.getElementById('inCnpj').value = it.cnpj || '';
+  document.getElementById('inRazaoSocial').value = it.razaoSocial || '';
+  document.getElementById('inHomologacao').value = it.homologacao || 'em_cadastramento';
+  document.getElementById('inInsumo').value = it.insumo || '';
+  document.getElementById('inNcm').value = it.ncm || '';
+  document.getElementById('inStatus').value = it.status || 'previsto';
+  document.getElementById('inPrazo').value = it.periodoEntrega || '';
+  document.getElementById('inEtapa').value = it.etapa || '';
+  document.getElementById('inLocalEntrega').value = it.localEntrega || '';
+  document.getElementById('inLogistica').value = it.logistica || '';
+  updateNecessidadeField();
+  openModal();
+}
+
+document.getElementById('btnOpenModal').addEventListener('click', () => {
+  editingId = null;
+  modalTitle.textContent = 'Adicionar item';
+  clearForm();
+  openModal();
+});
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('btnCancel').addEventListener('click', closeModal);
+overlay.addEventListener('click', (e) => { if(e.target === overlay) closeModal(); });
+
+document.getElementById('btnSave').addEventListener('click', () => {
+  const empresa = document.getElementById('inEmpresa').value.trim();
+  const insumo = document.getElementById('inInsumo').value.trim();
+  const dataCronogramaInicio = document.getElementById('inDataCronogramaInicio').value;
+  const periodoEntrega = document.getElementById('inPrazo').value;
+
+  if(!empresa || !insumo || !dataCronogramaInicio || periodoEntrega === ''){
+    alert('Preencha ao menos: Empresa, Insumo, Início da atividade e Período de entrega.');
+    return;
+  }
+
+  const data = {
+    itemCronograma: document.getElementById('inItemCronograma').value.trim(),
+    descCronograma: document.getElementById('inDescCronograma').value.trim(),
+    dataCronogramaInicio,
+    dataCronogramaFim: document.getElementById('inDataCronogramaFim').value,
+    empresa,
+    cnpj: document.getElementById('inCnpj').value.trim(),
+    razaoSocial: document.getElementById('inRazaoSocial').value.trim(),
+    homologacao: document.getElementById('inHomologacao').value,
+    insumo,
+    ncm: document.getElementById('inNcm').value.trim(),
+    status: document.getElementById('inStatus').value,
+    periodoEntrega,
+    etapa: document.getElementById('inEtapa').value,
+    localEntrega: document.getElementById('inLocalEntrega').value.trim(),
+    logistica: document.getElementById('inLogistica').value
+  };
+
+  if(editingId){
+    const idx = items.findIndex(i => i.id === editingId);
+    items[idx] = { ...items[idx], ...data };
+  } else {
+    items.push({ id: uid(), ...data });
+  }
+
+  closeModal();
+  render();
+});
+
+/* ================= FORNECEDORES (Homologação) ================= */
+
+let fornecedores = [];
+let editingFornecedorId = null;
+let expandedFornecedorId = null;
+let docItems = []; // { id, nome, pendente }
+const DEFAULT_DOCS = ['Razão Social', 'CNPJ', 'Inscrição Municipal (caso tenha)', 'Inscrição Estadual (caso tenha)', 'Comprovante Bancário'];
+
+const F_STATUS_LABELS = {
+  aguardando_aprovacao: 'Aguardando aprovação',
+  documentacao_pendente: 'Documentação pendente',
+  aprovado: 'Aprovado',
+  reprovado: 'Reprovado',
+  cancelado: 'Cancelado'
+};
+
+function fStatusTagHtml(status){
+  return `<span class="tag f-${status}">${F_STATUS_LABELS[status] || status}</span>`;
+}
+
+function computeFornecedor(f){
+  const hoje = new Date();
+  const congelado = f.status === 'aprovado' || f.status === 'reprovado' || f.status === 'cancelado';
+  const fimContagem = congelado && f.dataDecisao ? parseDate(f.dataDecisao) : hoje;
+
+  let diasEnvio = null;
+  if(f.dataEnvioHomologacao){
+    diasEnvio = daysBetween(parseDate(f.dataEnvioHomologacao), fimContagem);
+  }
+
+  let diasSolicitacao = null;
+  if(f.status === 'documentacao_pendente' && f.dataSolicitacaoDocumentacao){
+    diasSolicitacao = daysBetween(parseDate(f.dataSolicitacaoDocumentacao), hoje);
+  }
+
+  return { diasEnvio, diasSolicitacao, congelado };
+}
+
+function contadorBadgeHtml(label, dias, neutro){
+  if(dias === null) return '';
+  const cls = neutro ? 'c-neutro' : (dias > 15 ? 'c-urgente' : dias > 7 ? 'c-atencao' : 'c-ok');
+  return `<span class="clock ${cls}">${clockIcon}${label}: ${dias}d</span>`;
+}
+
+function renderFornecedores(){
+  const tbody = document.getElementById('tbodyF');
+  const emptyState = document.getElementById('emptyStateF');
+  renderCharts();
+
+  if(fornecedores.length === 0){
+    tbody.innerHTML = '';
+    emptyState.style.display = 'block';
+    return;
+  }
+  emptyState.style.display = 'none';
+
+  tbody.innerHTML = fornecedores.map(f => {
+    const calc = computeFornecedor(f);
+    const docs = f.docsPendentes || [];
+    const pendentesCount = docs.filter(d => d.pendente).length;
+    const entreguesCount = docs.filter(d => !d.pendente).length;
+    const contadores = [
+      contadorBadgeHtml('Envio', calc.diasEnvio, calc.congelado),
+      f.status === 'documentacao_pendente' ? contadorBadgeHtml('Doc.', calc.diasSolicitacao, false) : ''
+    ].filter(Boolean).join(' ');
+    const pendLine = f.status === 'documentacao_pendente' && docs.length > 0
+      ? `<div style="margin-top:4px; font-size:11.5px; color:var(--text-dim);">${pendentesCount} pendente(s) · ${entreguesCount} entregue(s)</div>` : '';
+    const isOpen = expandedFornecedorId === f.id;
+    const temDocs = f.status === 'documentacao_pendente' && docs.length > 0;
+
+    const detailRow = isOpen ? `
+      <tr class="detail-row">
+        <td colspan="9">
+          ${temDocs ? `
+            <div class="doc-list">
+              ${docs.map((d, idx) => `
+                <div class="doc-item ${!d.pendente ? 'resolved' : ''}">
+                  <input type="checkbox" ${!d.pendente ? 'checked' : ''} onchange="toggleDocItemInline('${f.id}', ${idx})">
+                  <label>${escapeHtml(d.nome)}</label>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="doc-empty">Nenhum documento cadastrado para este fornecedor.</div>`}
+        </td>
+      </tr>` : '';
+
+    return `
+    <tr class="main-row">
+      <td>
+        ${temDocs ? `<button class="icon-btn" title="Documentações" onclick="toggleExpandFornecedor('${f.id}')">${isOpen ? '▾' : '▸'}</button>` : ''}
+      </td>
+      <td data-label="Razão social">${escapeHtml(f.razaoSocial)}</td>
+      <td data-label="Material">${escapeHtml(f.material) || '—'}</td>
+      <td data-label="CNPJ" class="mono">${escapeHtml(f.cnpj) || '—'}</td>
+      <td data-label="E-mail">${escapeHtml(f.email) || '—'}</td>
+      <td data-label="Telefone" class="mono">${escapeHtml(f.telefone) || '—'}</td>
+      <td data-label="Status">${fStatusTagHtml(f.status)}</td>
+      <td data-label="Contadores">${contadores}${pendLine}</td>
+      <td data-label="">
+        <div class="row-actions">
+          <button class="icon-btn" title="Editar" onclick="openFornecedorEdit('${f.id}')">✎</button>
+          <button class="icon-btn" title="Excluir" onclick="removeFornecedor('${f.id}')">✕</button>
+        </div>
+      </td>
+    </tr>${detailRow}`;
+  }).join('');
+}
+
+function toggleExpandFornecedor(id){
+  expandedFornecedorId = expandedFornecedorId === id ? null : id;
+  renderFornecedores();
+}
+
+function toggleDocItemInline(fornecedorId, idx){
+  const f = fornecedores.find(x => x.id === fornecedorId);
+  if(!f || !f.docsPendentes || !f.docsPendentes[idx]) return;
+  f.docsPendentes[idx].pendente = !f.docsPendentes[idx].pendente;
+  renderFornecedores();
+}
+
+function removeFornecedor(id){
+  fornecedores = fornecedores.filter(f => f.id !== id);
+  renderFornecedores();
+}
+
+/* ---------- Relatório PDF (Homologação) ---------- */
+
+function buildReportCard(f){
+  const calc = computeFornecedor(f);
+  const docs = f.docsPendentes || [];
+  const pendentesCount = docs.filter(d => d.pendente).length;
+  const entreguesCount = docs.filter(d => !d.pendente).length;
+
+  const counters = [];
+  if(calc.diasEnvio !== null){
+    counters.push(`<span class="clock ${calc.congelado ? 'c-neutro' : 'c-ok'}">Envio: ${calc.diasEnvio}d</span>`);
+  }
+  if(f.status === 'documentacao_pendente' && calc.diasSolicitacao !== null){
+    counters.push(`<span class="clock c-atencao">Solicitação doc.: ${calc.diasSolicitacao}d</span>`);
+  }
+
+  const docsHtml = f.status === 'documentacao_pendente'
+    ? (docs.length > 0
+        ? `<div class="report-docs">
+            ${docs.map(d => `
+              <div class="doc-row ${!d.pendente ? 'done' : ''}">
+                <span class="doc-mark ${!d.pendente ? 'ok' : 'pend'}">${!d.pendente ? '✓' : '○'}</span>
+                <span>${escapeHtml(d.nome)}</span>
+              </div>
+            `).join('')}
+            <div style="margin-top:6px; font-size:11px; color:var(--text-dim);">${pendentesCount} pendente(s) · ${entreguesCount} entregue(s)</div>
+          </div>`
+        : `<div class="report-docs"><div class="report-empty-docs">Nenhum documento cadastrado.</div></div>`)
+    : '';
+
+  return `
+  <div class="report-card rc-${f.status}">
+    <h4>${escapeHtml(f.razaoSocial)}</h4>
+    <div class="report-meta">
+      Material: ${escapeHtml(f.material) || '—'}<br>
+      CNPJ: <span class="mono">${escapeHtml(f.cnpj) || '—'}</span><br>
+      E-mail: ${escapeHtml(f.email) || '—'} &nbsp;·&nbsp; Telefone: <span class="mono">${escapeHtml(f.telefone) || '—'}</span><br>
+      Envio p/ homologação: <span class="mono">${fmtDate(parseDate(f.dataEnvioHomologacao))}</span>
+      ${f.status === 'documentacao_pendente' ? `&nbsp;·&nbsp; Solicitação doc.: <span class="mono">${fmtDate(parseDate(f.dataSolicitacaoDocumentacao))}</span>` : ''}
+    </div>
+    <div style="margin-bottom:8px;">${fStatusTagHtml(f.status)}</div>
+    <div class="report-counters">${counters.join('')}</div>
+    ${docsHtml}
+  </div>`;
+}
+
+function buildRelatorioHTML(){
+  const counts = { aprovado:0, reprovado:0, aguardando_aprovacao:0, documentacao_pendente:0, cancelado:0 };
+  fornecedores.forEach(f => { counts[f.status] = (counts[f.status]||0) + 1; });
+
+  const agora = new Date();
+  const dataGeracao = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+
+  return `
+    <div class="report-header">
+      <div>
+        <h1>Relatório de Homologação de Fornecedores</h1>
+        <p>Plano de Suprimentos — TECON Salvador</p>
+      </div>
+      <div class="report-date">Gerado em ${dataGeracao}</div>
+    </div>
+
+    <div class="report-summary">
+      <div class="report-stat rs-aprovado">
+        <div class="num">${counts.aprovado}</div>
+        <div class="label">Aprovados</div>
+      </div>
+      <div class="report-stat rs-reprovado">
+        <div class="num">${counts.reprovado}</div>
+        <div class="label">Reprovados</div>
+      </div>
+      <div class="report-stat">
+        <div class="num">${counts.aguardando_aprovacao}</div>
+        <div class="label">Em análise</div>
+      </div>
+      <div class="report-stat rs-pendente">
+        <div class="num">${counts.documentacao_pendente}</div>
+        <div class="label">Aguardando documentação</div>
+      </div>
+      <div class="report-stat rs-cancelado">
+        <div class="num">${counts.cancelado}</div>
+        <div class="label">Cancelados</div>
+      </div>
+    </div>
+
+    <div class="report-grid">
+      ${fornecedores.length > 0 ? fornecedores.map(buildReportCard).join('') : '<div class="report-empty-docs">Nenhum fornecedor cadastrado.</div>'}
+    </div>
+  `;
+}
+
+function gerarRelatorioPDF(){
+  document.getElementById('printReport').innerHTML = buildRelatorioHTML();
+  window.print();
+}
+
+document.getElementById('btnExtractPDF').addEventListener('click', gerarRelatorioPDF);
+
+function gerarImagemHomologacao(){
+  if(fornecedores.length === 0){
+    alert('Cadastre ao menos um fornecedor antes de gerar a imagem.');
+    return;
+  }
+  if(typeof html2canvas === 'undefined'){
+    alert('Não foi possível carregar o gerador de imagem (sem conexão com a internet). Tente novamente com internet disponível.');
+    return;
+  }
+  const el = document.getElementById('printReport');
+  el.innerHTML = buildRelatorioHTML();
+
+  // torna visível fora da tela para poder ser capturado
+  el.style.display = 'block';
+  el.style.position = 'fixed';
+  el.style.left = '-99999px';
+  el.style.top = '0';
+  el.style.width = '1400px';
+  el.style.background = 'transparent';
+
+  html2canvas(el, { backgroundColor: null, scale: 2 }).then(canvas => {
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `homologacao_fornecedores_${new Date().toISOString().slice(0,10)}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }, 'image/png');
+    el.removeAttribute('style');
+  }).catch(() => {
+    el.removeAttribute('style');
+  });
+}
+
+document.getElementById('btnExtractImagemF').addEventListener('click', gerarImagemHomologacao);
+
+/* ---------- Exportação PowerPoint (Homologação) ---------- */
+
+const PPTX_STATUS_COLOR = {
+  aprovado: '2E6E52',
+  reprovado: 'B23A2E',
+  aguardando_aprovacao: '5B7A99',
+  documentacao_pendente: 'D9852F',
+  cancelado: '6B7684'
+};
+const PPTX_STATUS_LABEL = {
+  aprovado: 'Aprovado',
+  reprovado: 'Reprovado',
+  aguardando_aprovacao: 'Em análise',
+  documentacao_pendente: 'Doc. pendente',
+  cancelado: 'Cancelado'
+};
+
+function addFornecedorCard(slide, f, x, y, w, h){
+  const calc = computeFornecedor(f);
+  const docs = f.docsPendentes || [];
+  const pendentesCount = docs.filter(d => d.pendente).length;
+  const cor = PPTX_STATUS_COLOR[f.status] || '6B7684';
+  const barW = 0.07;
+
+  slide.addShape('rect', { x, y, w: barW, h, fill: { color: cor }, line: { type: 'none' } });
+  slide.addShape('rect', {
+    x: x + barW, y, w: w - barW, h,
+    fill: { color: 'FFFFFF' }, line: { color: 'DDE1E6', width: 0.75 }
+  });
+
+  const linhas = [
+    { text: (f.razaoSocial || '(sem razão social)') + '\n', options: { bold: true, fontSize: 9.5, color: '16324A' } },
+    { text: `CNPJ: ${f.cnpj || '—'}\n`, options: { fontSize: 7.5, color: '5C6875' } },
+    { text: `Material: ${f.material || '—'}\n`, options: { fontSize: 7.5, color: '5C6875' } },
+    { text: PPTX_STATUS_LABEL[f.status] + (calc.diasEnvio !== null ? `  ·  Envio: ${calc.diasEnvio}d` : '') + '\n', options: { fontSize: 7.5, bold: true, color: cor } }
+  ];
+  if(f.status === 'documentacao_pendente'){
+    linhas.push({ text: `${pendentesCount} documento(s) pendente(s)`, options: { fontSize: 7.5, color: 'D9852F' } });
+  }
+
+  slide.addText(linhas, {
+    x: x + barW + 0.08, y: y + 0.05, w: w - barW - 0.16, h: h - 0.1,
+    valign: 'top', fontFace: 'Arial', lineSpacingMultiple: 1.05, autoFit: true
+  });
+}
+
+function gerarPPTX(){
+  if(fornecedores.length === 0){
+    alert('Cadastre ao menos um fornecedor antes de exportar.');
+    return;
+  }
+  if(typeof PptxGenJS === 'undefined'){
+    alert('Não foi possível carregar o gerador de PowerPoint (sem conexão com a internet). Tente novamente com internet disponível.');
+    return;
+  }
+
+  const pptx = new PptxGenJS();
+  pptx.defineLayout({ name: 'WIDE', width: 13.33, height: 7.5 });
+  pptx.layout = 'WIDE';
+
+  const total = fornecedores.length;
+  const meio = Math.ceil(total / 2);
+  const grupos = [ fornecedores.slice(0, meio), fornecedores.slice(meio) ].filter(g => g.length > 0);
+
+  const marginX = 0.4, topOffset = 1.05, marginBottom = 0.35, gap = 0.14;
+  const usableW = 13.33 - marginX * 2;
+
+  grupos.forEach((grupo, gi) => {
+    const slide = pptx.addSlide();
+    slide.background = { color: 'F3F4F6' };
+
+    slide.addText('Relatório de Homologação de Fornecedores', {
+      x: marginX, y: 0.3, w: usableW, h: 0.4, fontSize: 18, bold: true, color: '16324A', fontFace: 'Arial'
+    });
+    slide.addText(`Plano de Suprimentos — TECON Salvador ${grupos.length > 1 ? `(parte ${gi+1}/${grupos.length})` : ''}`, {
+      x: marginX, y: 0.68, w: usableW, h: 0.3, fontSize: 11, color: '5C6875', fontFace: 'Arial'
+    });
+
+    const usableH = 7.5 - topOffset - marginBottom;
+    const cols = Math.min(4, grupo.length);
+    const rows = Math.ceil(grupo.length / cols);
+    const cardW = (usableW - gap * (cols - 1)) / cols;
+    const cardH = (usableH - gap * (rows - 1)) / rows;
+
+    grupo.forEach((f, idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const x = marginX + col * (cardW + gap);
+      const y = topOffset + row * (cardH + gap);
+      addFornecedorCard(slide, f, x, y, cardW, cardH);
+    });
+  });
+
+  pptx.writeFile({ fileName: `homologacao_fornecedores_${new Date().toISOString().slice(0,10)}.pptx` });
+}
+
+document.getElementById('btnExtractPPTX').addEventListener('click', gerarPPTX);
+
+const overlayF = document.getElementById('overlayF');
+const modalTitleF = document.getElementById('modalTitleF');
+const blocoDocPendente = document.getElementById('blocoDocPendente');
+const blocoDataDecisao = document.getElementById('blocoDataDecisao');
+const labelDataDecisao = document.getElementById('labelDataDecisao');
+const fStatusSelect = document.getElementById('fStatus');
+
+const DECISAO_LABELS = { aprovado: 'Data da aprovação', reprovado: 'Data da reprovação', cancelado: 'Data do cancelamento' };
+
+function toggleBlocoDataDecisao(){
+  const status = fStatusSelect.value;
+  const isTerminal = status === 'aprovado' || status === 'reprovado' || status === 'cancelado';
+  blocoDataDecisao.style.display = isTerminal ? 'grid' : 'none';
+  if(isTerminal){
+    labelDataDecisao.textContent = DECISAO_LABELS[status];
+    if(!document.getElementById('fDataDecisaoInput').value){
+      document.getElementById('fDataDecisaoInput').value = todayStr();
+    }
+  }
+}
+
+function toggleBlocoDocPendente(){
+  const isPendente = fStatusSelect.value === 'documentacao_pendente';
+  blocoDocPendente.style.display = isPendente ? 'flex' : 'none';
+  if(isPendente && docItems.length === 0){
+    docItems = DEFAULT_DOCS.map(nome => ({ nome, pendente: true }));
+    renderDocList();
+  }
+}
+fStatusSelect.addEventListener('change', () => { toggleBlocoDocPendente(); toggleBlocoDataDecisao(); });
+
+function renderDocList(){
+  const list = document.getElementById('docList');
+  const empty = document.getElementById('docEmpty');
+  if(docItems.length === 0){
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = docItems.map((d, idx) => `
+    <div class="doc-item ${!d.pendente ? 'resolved' : ''}">
+      <input type="checkbox" ${!d.pendente ? 'checked' : ''} onchange="toggleDocItem(${idx})">
+      <label>${escapeHtml(d.nome)}</label>
+      <button class="icon-btn" title="Remover" onclick="removeDocItem(${idx})">✕</button>
+    </div>
+  `).join('');
+}
+
+function toggleDocItem(idx){
+  docItems[idx].pendente = !docItems[idx].pendente;
+  renderDocList();
+}
+function removeDocItem(idx){
+  docItems.splice(idx, 1);
+  renderDocList();
+}
+
+document.getElementById('btnAddDoc').addEventListener('click', () => {
+  const input = document.getElementById('fDocNovo');
+  const nome = input.value.trim();
+  if(!nome) return;
+  docItems.push({ nome, pendente: true });
+  input.value = '';
+  renderDocList();
+});
+document.getElementById('fDocNovo').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter'){ e.preventDefault(); document.getElementById('btnAddDoc').click(); }
+});
+document.getElementById('btnLoadDefaultDocs').addEventListener('click', () => {
+  const existentes = docItems.map(d => d.nome.toLowerCase());
+  DEFAULT_DOCS.forEach(nome => {
+    if(!existentes.includes(nome.toLowerCase())){
+      docItems.push({ nome, pendente: true });
+    }
+  });
+  renderDocList();
+});
+
+document.getElementById('btnConfirmRecebimento').addEventListener('click', () => {
+  const dataRecebimento = document.getElementById('fDataRecebimento').value;
+  if(!dataRecebimento){
+    alert('Informe a data de recebimento da documentação.');
+    return;
+  }
+  document.getElementById('fDataEnvio').value = dataRecebimento;
+  document.getElementById('fDataSolicitacao').value = '';
+  fStatusSelect.value = 'aguardando_aprovacao';
+  toggleBlocoDocPendente();
+});
+
+function openModalF(){ overlayF.classList.add('open'); }
+function closeModalF(){
+  overlayF.classList.remove('open');
+  editingFornecedorId = null;
+  clearFormF();
+}
+
+function clearFormF(){
+  ['fRazaoSocial','fCnpj','fEmail','fTelefone','fMaterial','fDataEnvio','fDataSolicitacao','fDataRecebimento','fDocNovo','fDataDecisaoInput']
+    .forEach(id => document.getElementById(id).value = '');
+  fStatusSelect.value = 'aguardando_aprovacao';
+  docItems = [];
+  renderDocList();
+  toggleBlocoDocPendente();
+  toggleBlocoDataDecisao();
+}
+
+function openFornecedorEdit(id){
+  const f = fornecedores.find(x => x.id === id);
+  if(!f) return;
+  editingFornecedorId = id;
+  modalTitleF.textContent = 'Editar fornecedor';
+  document.getElementById('fRazaoSocial').value = f.razaoSocial || '';
+  document.getElementById('fCnpj').value = f.cnpj || '';
+  document.getElementById('fEmail').value = f.email || '';
+  document.getElementById('fTelefone').value = f.telefone || '';
+  document.getElementById('fMaterial').value = f.material || '';
+  fStatusSelect.value = f.status || 'aguardando_aprovacao';
+  document.getElementById('fDataEnvio').value = f.dataEnvioHomologacao || '';
+  document.getElementById('fDataSolicitacao').value = f.dataSolicitacaoDocumentacao || '';
+  document.getElementById('fDataRecebimento').value = '';
+  document.getElementById('fDataDecisaoInput').value = f.dataDecisao || '';
+  docItems = (f.docsPendentes || []).map(d => ({ ...d }));
+  renderDocList();
+  toggleBlocoDocPendente();
+  toggleBlocoDataDecisao();
+  openModalF();
+}
+
+document.getElementById('btnOpenModalF').addEventListener('click', () => {
+  editingFornecedorId = null;
+  modalTitleF.textContent = 'Adicionar fornecedor';
+  clearFormF();
+  openModalF();
+});
+document.getElementById('modalCloseF').addEventListener('click', closeModalF);
+document.getElementById('btnCancelF').addEventListener('click', closeModalF);
+overlayF.addEventListener('click', (e) => { if(e.target === overlayF) closeModalF(); });
+
+document.getElementById('btnSaveF').addEventListener('click', () => {
+  const razaoSocial = document.getElementById('fRazaoSocial').value.trim();
+  if(!razaoSocial){
+    alert('Preencha ao menos a Razão social.');
+    return;
+  }
+  const status = fStatusSelect.value;
+  const isTerminal = status === 'aprovado' || status === 'reprovado' || status === 'cancelado';
+  const dataDecisaoInput = document.getElementById('fDataDecisaoInput').value;
+
+  if(isTerminal && !dataDecisaoInput){
+    alert(`Informe a ${DECISAO_LABELS[status].toLowerCase()}.`);
+    return;
+  }
+
+  const data = {
+    razaoSocial,
+    cnpj: document.getElementById('fCnpj').value.trim(),
+    email: document.getElementById('fEmail').value.trim(),
+    telefone: document.getElementById('fTelefone').value.trim(),
+    material: document.getElementById('fMaterial').value.trim(),
+    status,
+    dataEnvioHomologacao: document.getElementById('fDataEnvio').value,
+    dataSolicitacaoDocumentacao: document.getElementById('fDataSolicitacao').value,
+    docsPendentes: docItems.map(d => ({ ...d })),
+    dataDecisao: isTerminal ? dataDecisaoInput : ''
+  };
+
+  if(editingFornecedorId){
+    const idx = fornecedores.findIndex(f => f.id === editingFornecedorId);
+    fornecedores[idx] = { ...fornecedores[idx], ...data };
+  } else {
+    fornecedores.push({ id: uid(), ...data });
+  }
+
+  closeModalF();
+  renderFornecedores();
+});
+
+/* ================= STATUS DE CONTRATAÇÃO ================= */
+
+let contratacoes = [];
+let editingContratacaoId = null;
+
+const CT_STATUS_LABELS = {
+  analise_engenharia: 'Em análise de engenharia',
+  em_contratacao: 'Em contratação',
+  contratado: 'Contratado'
+};
+const FORNECEDOR_STATUS_VALIDOS = ['aprovado', 'aguardando_aprovacao', 'documentacao_pendente'];
+
+function ctStatusTagHtml(status){
+  return `<span class="tag ct-${status}">${CT_STATUS_LABELS[status] || status}</span>`;
+}
+
+function matchFornecedoresPorMaterial(materialStr){
+  const alvo = (materialStr || '').trim().toLowerCase();
+  if(!alvo) return [];
+  return fornecedores.filter(f => {
+    if(!FORNECEDOR_STATUS_VALIDOS.includes(f.status)) return false;
+    const tokens = (f.material || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+    return tokens.some(t => t === alvo || t.includes(alvo) || alvo.includes(t));
+  });
+}
+
+function computeContratacao(c){
+  const hoje = new Date();
+  const dataMeta = parseDate(c.dataMeta);
+  const congelado = c.status === 'contratado';
+  if(!dataMeta) return { diasRestantes: null, urgencia: 'ok', urgLabel: '—', congelado };
+
+  let diasRestantes;
+  if(congelado && c.dataDecisao){
+    diasRestantes = daysBetween(parseDate(c.dataDecisao), dataMeta);
+  } else {
+    diasRestantes = daysBetween(hoje, dataMeta);
+  }
+
+  let urgencia, urgLabel;
+  if(congelado){
+    urgencia = 'fechado';
+    urgLabel = diasRestantes < 0 ? `Contratado (${Math.abs(diasRestantes)}d atrasado)` : `Contratado (${diasRestantes}d de folga)`;
+  } else if(diasRestantes < 0){
+    urgencia = 'atrasado'; urgLabel = `Atrasado ${Math.abs(diasRestantes)}d`;
+  } else if(diasRestantes <= 7){
+    urgencia = 'urgente'; urgLabel = `${diasRestantes}d restantes`;
+  } else if(diasRestantes <= 15){
+    urgencia = 'atencao'; urgLabel = `${diasRestantes}d restantes`;
+  } else {
+    urgencia = 'ok'; urgLabel = `${diasRestantes}d restantes`;
+  }
+  return { diasRestantes, urgencia, urgLabel, congelado };
+}
+
+function fornecedoresBadgesHtml(materialStr){
+  const encontrados = matchFornecedoresPorMaterial(materialStr);
+  if(encontrados.length === 0) return '<span style="color:var(--text-dim); font-size:12px;">Nenhum fornecedor encontrado</span>';
+  return encontrados.map(f => `
+    <div style="margin-bottom:4px;">
+      <span style="font-weight:600;">${escapeHtml(f.razaoSocial)}</span>
+      <span class="mono" style="color:var(--text-dim); font-size:11.5px;"> · CNPJ ${escapeHtml(f.cnpj) || '—'}</span>
+      ${fStatusTagHtml(f.status)}
+    </div>
+  `).join('');
+}
+
+function renderContratacoes(){
+  const tbody = document.getElementById('tbodyC');
+  const emptyState = document.getElementById('emptyStateC');
+  renderCharts();
+
+  if(contratacoes.length === 0){
+    tbody.innerHTML = '';
+    emptyState.style.display = 'block';
+    return;
+  }
+  emptyState.style.display = 'none';
+
+  tbody.innerHTML = contratacoes.map(c => {
+    const calc = computeContratacao(c);
+    return `
+    <tr class="main-row">
+      <td data-label="Material">${escapeHtml(c.material)}</td>
+      <td data-label="Fornecedores vinculados">${fornecedoresBadgesHtml(c.material)}</td>
+      <td data-label="Data meta" class="mono">${fmtDate(parseDate(c.dataMeta))}</td>
+      <td data-label="Data prevista" class="mono">${fmtDate(parseDate(c.dataPrevista))}</td>
+      <td data-label="Status">${ctStatusTagHtml(c.status)}</td>
+      <td data-label="Cronômetro">${clockHtml(calc)}</td>
+      <td data-label="">
+        <div class="row-actions">
+          <button class="icon-btn" title="Editar" onclick="openContratacaoEdit('${c.id}')">✎</button>
+          <button class="icon-btn" title="Excluir" onclick="removeContratacao('${c.id}')">✕</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function removeContratacao(id){
+  contratacoes = contratacoes.filter(c => c.id !== id);
+  renderContratacoes();
+}
+
+const overlayC = document.getElementById('overlayC');
+const modalTitleC = document.getElementById('modalTitleC');
+
+function updateFornecedoresMatchPreview(){
+  const materialStr = document.getElementById('cMaterial').value;
+  const box = document.getElementById('cFornecedoresMatch');
+  if(!materialStr.trim()){
+    box.innerHTML = '<div class="doc-empty">Digite o material para localizar fornecedores homologados ou em homologação.</div>';
+    return;
+  }
+  const encontrados = matchFornecedoresPorMaterial(materialStr);
+  if(encontrados.length === 0){
+    box.innerHTML = '<div class="doc-empty">Nenhum fornecedor homologado ou em homologação encontrado para esse material.</div>';
+    return;
+  }
+  box.innerHTML = encontrados.map(f => `
+    <div class="match-item">
+      <div>
+        <div class="match-name">${escapeHtml(f.razaoSocial)}</div>
+        <div class="match-cnpj">CNPJ: ${escapeHtml(f.cnpj) || '—'}</div>
+      </div>
+      ${fStatusTagHtml(f.status)}
+    </div>
+  `).join('');
+}
+document.getElementById('cMaterial').addEventListener('input', updateFornecedoresMatchPreview);
+
+function popularMateriaisDatalist(){
+  const materiais = new Set();
+  fornecedores.forEach(f => {
+    (f.material || '').split(',').map(t => t.trim()).filter(Boolean).forEach(m => materiais.add(m));
+  });
+  const datalist = document.getElementById('materiaisList');
+  datalist.innerHTML = [...materiais].sort().map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
+}
+
+function openModalC(){ overlayC.classList.add('open'); }
+function closeModalC(){
+  overlayC.classList.remove('open');
+  editingContratacaoId = null;
+  clearFormC();
+}
+
+function clearFormC(){
+  document.getElementById('cMaterial').value = '';
+  document.getElementById('cDataMeta').value = '';
+  document.getElementById('cDataPrevista').value = '';
+  document.getElementById('cStatus').value = 'analise_engenharia';
+  updateFornecedoresMatchPreview();
+}
+
+function openContratacaoEdit(id){
+  const c = contratacoes.find(x => x.id === id);
+  if(!c) return;
+  editingContratacaoId = id;
+  modalTitleC.textContent = 'Editar contratação';
+  popularMateriaisDatalist();
+  document.getElementById('cMaterial').value = c.material || '';
+  document.getElementById('cDataMeta').value = c.dataMeta || '';
+  document.getElementById('cDataPrevista').value = c.dataPrevista || '';
+  document.getElementById('cStatus').value = c.status || 'analise_engenharia';
+  updateFornecedoresMatchPreview();
+  openModalC();
+}
+
+document.getElementById('btnOpenModalC').addEventListener('click', () => {
+  editingContratacaoId = null;
+  modalTitleC.textContent = 'Adicionar contratação';
+  clearFormC();
+  popularMateriaisDatalist();
+  openModalC();
+});
+document.getElementById('modalCloseC').addEventListener('click', closeModalC);
+document.getElementById('btnCancelC').addEventListener('click', closeModalC);
+overlayC.addEventListener('click', (e) => { if(e.target === overlayC) closeModalC(); });
+
+document.getElementById('btnSaveC').addEventListener('click', () => {
+  const material = document.getElementById('cMaterial').value.trim();
+  const dataMeta = document.getElementById('cDataMeta').value;
+  if(!material || !dataMeta){
+    alert('Preencha ao menos: Material e Data meta.');
+    return;
+  }
+  const status = document.getElementById('cStatus').value;
+  const data = {
+    material,
+    dataMeta,
+    dataPrevista: document.getElementById('cDataPrevista').value,
+    status
+  };
+
+  if(editingContratacaoId){
+    const idx = contratacoes.findIndex(c => c.id === editingContratacaoId);
+    const anterior = contratacoes[idx];
+    let dataDecisao = anterior.dataDecisao || '';
+    if(status === 'contratado' && !dataDecisao){
+      dataDecisao = todayStr();
+    }
+    if(status !== 'contratado'){
+      dataDecisao = '';
+    }
+    contratacoes[idx] = { ...anterior, ...data, dataDecisao };
+  } else {
+    let dataDecisao = status === 'contratado' ? todayStr() : '';
+    contratacoes.push({ id: uid(), ...data, dataDecisao });
+  }
+
+  closeModalC();
+  renderContratacoes();
+});
+
+/* ================= Import / Export ================= */
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  const payload = { items, fornecedores, contratacoes };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `plano_suprimentos_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('btnImport').addEventListener('click', () => {
+  document.getElementById('fileImport').click();
+});
+
+document.getElementById('fileImport').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try{
+      const data = JSON.parse(ev.target.result);
+      if(Array.isArray(data)){
+        items = data;
+        fornecedores = fornecedores || [];
+        contratacoes = contratacoes || [];
+      } else if(data && typeof data === 'object'){
+        items = Array.isArray(data.items) ? data.items : [];
+        fornecedores = Array.isArray(data.fornecedores) ? data.fornecedores : [];
+        contratacoes = Array.isArray(data.contratacoes) ? data.contratacoes : [];
+      } else {
+        alert('Arquivo JSON inválido.');
+        return;
+      }
+      render();
+      renderFornecedores();
+      renderContratacoes();
+    }catch(err){
+      alert('Erro ao ler o arquivo: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+/* ================= Nuvem (Firebase) ================= */
+
+function aguardarFirebase(){
+  return new Promise((resolve, reject) => {
+    if(window.__fbPronto) return resolve();
+    let tentativas = 0;
+    const t = setInterval(() => {
+      tentativas++;
+      if(window.__fbPronto){ clearInterval(t); resolve(); }
+      else if(tentativas > 100){ clearInterval(t); reject(new Error('Não foi possível conectar à nuvem (sem internet ou bloqueado).')); }
+    }, 100);
+  });
+}
+
+const overlayCloudSave = document.getElementById('overlayCloudSave');
+const overlayCloudLoad = document.getElementById('overlayCloudLoad');
+
+const btnCloudQuickSave = document.getElementById('btnCloudQuickSave');
+btnCloudQuickSave.addEventListener('click', async () => {
+  const textoOriginal = btnCloudQuickSave.textContent;
+  btnCloudQuickSave.disabled = true;
+  btnCloudQuickSave.textContent = 'Salvando...';
+  try{
+    await aguardarFirebase();
+    const payload = { items, fornecedores, contratacoes };
+    await window.__fbSalvarPrincipal(payload);
+    btnCloudQuickSave.textContent = '✓ Salvo!';
+  }catch(err){
+    btnCloudQuickSave.textContent = 'Erro ao salvar';
+    alert('Erro ao salvar na nuvem: ' + err.message);
+  }finally{
+    setTimeout(() => {
+      btnCloudQuickSave.textContent = textoOriginal;
+      btnCloudQuickSave.disabled = false;
+    }, 1500);
+  }
+});
+
+document.getElementById('btnCloudSaveOpen').addEventListener('click', () => {
+  document.getElementById('cloudSaveNome').value = '';
+  document.getElementById('cloudSaveStatus').textContent = '';
+  overlayCloudSave.classList.add('open');
+});
+document.getElementById('cloudSaveClose').addEventListener('click', () => overlayCloudSave.classList.remove('open'));
+document.getElementById('cloudSaveCancel').addEventListener('click', () => overlayCloudSave.classList.remove('open'));
+overlayCloudSave.addEventListener('click', (e) => { if(e.target === overlayCloudSave) overlayCloudSave.classList.remove('open'); });
+
+document.getElementById('cloudSaveConfirm').addEventListener('click', async () => {
+  const nome = document.getElementById('cloudSaveNome').value.trim();
+  const statusEl = document.getElementById('cloudSaveStatus');
+  if(!nome){
+    statusEl.textContent = 'Digite um nome para a cópia.';
+    statusEl.style.color = 'var(--red)';
+    return;
+  }
+  statusEl.textContent = 'Salvando na nuvem...';
+  statusEl.style.color = 'var(--text-dim)';
+  try{
+    await aguardarFirebase();
+    const payload = { items, fornecedores, contratacoes };
+    await window.__fbSalvarCopia(nome, payload);
+    statusEl.textContent = 'Cópia salva com sucesso!';
+    statusEl.style.color = 'var(--green)';
+    setTimeout(() => overlayCloudSave.classList.remove('open'), 900);
+  }catch(err){
+    statusEl.textContent = 'Erro ao salvar: ' + err.message;
+    statusEl.style.color = 'var(--red)';
+  }
+});
+
+async function abrirListaNuvem(){
+  const listEl = document.getElementById('cloudLoadList');
+  listEl.innerHTML = '<div class="doc-empty">Carregando lista de cópias salvas...</div>';
+  overlayCloudLoad.classList.add('open');
+  try{
+    await aguardarFirebase();
+    const copias = await window.__fbListarCopias();
+    if(copias.length === 0){
+      listEl.innerHTML = '<div class="doc-empty">Nenhuma cópia salva na nuvem ainda.</div>';
+      return;
+    }
+    listEl.innerHTML = copias.map(c => `
+      <div class="match-item">
+        <div>
+          <div class="match-name">${escapeHtml(c.nome)}</div>
+          <div class="match-cnpj">${c.criadoEm ? c.criadoEm.toLocaleDateString('pt-BR') + ' ' + c.criadoEm.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : ''}</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn small secondary" onclick="carregarCopiaNuvem('${c.id}')">Carregar</button>
+          <button class="icon-btn" title="Excluir cópia" onclick="excluirCopiaNuvem('${c.id}')">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }catch(err){
+    listEl.innerHTML = `<div class="doc-empty">Erro ao buscar cópias: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function carregarCopiaNuvem(id){
+  try{
+    await aguardarFirebase();
+    const data = await window.__fbCarregarCopia(id);
+    items = Array.isArray(data.items) ? data.items : [];
+    fornecedores = Array.isArray(data.fornecedores) ? data.fornecedores : [];
+    contratacoes = Array.isArray(data.contratacoes) ? data.contratacoes : [];
+    render();
+    renderFornecedores();
+    renderContratacoes();
+    overlayCloudLoad.classList.remove('open');
+  }catch(err){
+    alert('Erro ao carregar cópia: ' + err.message);
+  }
+}
+
+async function excluirCopiaNuvem(id){
+  if(!confirm('Excluir esta cópia da nuvem? Essa ação não pode ser desfeita.')) return;
+  try{
+    await aguardarFirebase();
+    await window.__fbExcluirCopia(id);
+    abrirListaNuvem();
+  }catch(err){
+    alert('Erro ao excluir: ' + err.message);
+  }
+}
+
+document.getElementById('btnCloudLoadOpen').addEventListener('click', abrirListaNuvem);
+document.getElementById('cloudLoadClose').addEventListener('click', () => overlayCloudLoad.classList.remove('open'));
+document.getElementById('cloudLoadCancel').addEventListener('click', () => overlayCloudLoad.classList.remove('open'));
+overlayCloudLoad.addEventListener('click', (e) => { if(e.target === overlayCloudLoad) overlayCloudLoad.classList.remove('open'); });
+
+render();
+renderDocList();
+toggleBlocoDocPendente();
+</script>
+</body>
+</html>
