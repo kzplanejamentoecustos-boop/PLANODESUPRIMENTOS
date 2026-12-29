@@ -1149,7 +1149,7 @@ function statusTagHtml(status){
 }
 
 function homologTagHtml(h){
-  return `<span class="tag h-${h}">${HOMOLOG_LABELS[h]}</span>`;
+  return `<span class="tag h-${escapeHtml(h)}">${HOMOLOG_LABELS[h]}</span>`;
 }
 
 function etapaTagHtml(e){
@@ -1164,10 +1164,27 @@ function clockHtml(calc){
 }
 
 function escapeHtml(str){
-  const div = document.createElement('div');
-  div.textContent = str || '';
-  return div.innerHTML;
+  return String(str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
+/* Botões e caixas das listas: a ação e os dados vão em atributos, nunca como código dentro do HTML.
+   Uso: <button ${acao('openEdit', it.id)}>  /  <input type="checkbox" ${acao('toggleDocItem', idx)}> */
+const ACOES = {
+  toggleExpand, openEdit, toggleFechado, removeItem,
+  toggleDocItemInline, toggleExpandFornecedor, openFornecedorEdit, removeFornecedor,
+  toggleDocItem, removeDocItem, openContratacaoEdit, removeContratacao,
+  carregarCopiaNuvem, excluirCopiaNuvem
+};
+function acao(nome, ...args){
+  return `data-acao="${nome}" data-args="${escapeHtml(JSON.stringify(args))}"`;
+}
+function executarAcao(e){
+  const alvo = e.target.closest('[data-acao]');
+  if(!alvo || (alvo.type === 'checkbox') !== (e.type === 'change')) return;
+  if(Object.hasOwn(ACOES, alvo.dataset.acao)) ACOES[alvo.dataset.acao](...JSON.parse(alvo.dataset.args));
+}
+document.addEventListener('click', executarAcao);
+document.addEventListener('change', executarAcao);
 
 function render(){
   const tbody = document.getElementById('tbody');
@@ -1202,7 +1219,7 @@ function render(){
             <div><span>CNPJ</span><strong>${escapeHtml(it.cnpj) || '—'}</strong></div>
             <div><span>Razão social</span><strong>${escapeHtml(it.razaoSocial) || '—'}</strong></div>
             <div><span>Local de entrega</span><strong>${escapeHtml(it.localEntrega) || '—'}</strong></div>
-            <div><span>Tipo de logística</span><strong>${it.logistica ? it.logistica.toUpperCase() : '—'}</strong></div>
+            <div><span>Tipo de logística</span><strong>${it.logistica ? escapeHtml(String(it.logistica).toUpperCase()) : '—'}</strong></div>
           </div>
         </td>
       </tr>` : '';
@@ -1210,21 +1227,21 @@ function render(){
     return `
     <tr class="main-row">
       <td>
-        <button class="icon-btn" title="Detalhes" onclick="toggleExpand('${it.id}')">${isOpen ? '▾' : '▸'}</button>
+        <button class="icon-btn" title="Detalhes" ${acao('toggleExpand', it.id)}>${isOpen ? '▾' : '▸'}</button>
       </td>
       <td data-label="Insumo">${escapeHtml(it.insumo)}${it.ncm ? `<br><span style="font-size:11px;color:var(--text-dim);" class="mono">NCM ${escapeHtml(it.ncm)}</span>` : ''}</td>
       <td data-label="Empresa">${escapeHtml(it.empresa)}</td>
       <td data-label="Homologação">${homologTagHtml(it.homologacao)}</td>
       <td data-label="Status">${statusTagHtml(it.status)}</td>
       <td data-label="Etapa">${etapaTagHtml(it.etapa)}</td>
-      <td data-label="Entrega" class="mono">${it.periodoEntrega}d</td>
+      <td data-label="Entrega" class="mono">${escapeHtml(String(it.periodoEntrega ?? ''))}d</td>
       <td data-label="Necessidade na obra" class="mono">${fmtDate(it.calc.necessidade)}</td>
       <td data-label="Relógio">${clockHtml(it.calc)}</td>
       <td data-label="">
         <div class="row-actions">
-          <button class="icon-btn" title="Editar" onclick="openEdit('${it.id}')">✎</button>
-          <button class="icon-btn" title="Marcar como fechado" onclick="toggleFechado('${it.id}')">✓</button>
-          <button class="icon-btn" title="Excluir" onclick="removeItem('${it.id}')">✕</button>
+          <button class="icon-btn" title="Editar" ${acao('openEdit', it.id)}>✎</button>
+          <button class="icon-btn" title="Marcar como fechado" ${acao('toggleFechado', it.id)}>✓</button>
+          <button class="icon-btn" title="Excluir" ${acao('removeItem', it.id)}>✕</button>
         </div>
       </td>
     </tr>${detailRow}`;
@@ -1500,7 +1517,7 @@ const F_STATUS_LABELS = {
 };
 
 function fStatusTagHtml(status){
-  return `<span class="tag f-${status}">${F_STATUS_LABELS[status] || status}</span>`;
+  return `<span class="tag f-${escapeHtml(status)}">${escapeHtml(F_STATUS_LABELS[status] || status)}</span>`;
 }
 
 function computeFornecedor(f){
@@ -1560,7 +1577,7 @@ function renderFornecedores(){
             <div class="doc-list">
               ${docs.map((d, idx) => `
                 <div class="doc-item ${!d.pendente ? 'resolved' : ''}">
-                  <input type="checkbox" ${!d.pendente ? 'checked' : ''} onchange="toggleDocItemInline('${f.id}', ${idx})">
+                  <input type="checkbox" ${!d.pendente ? 'checked' : ''} ${acao('toggleDocItemInline', f.id, idx)}>
                   <label>${escapeHtml(d.nome)}</label>
                 </div>
               `).join('')}
@@ -1572,7 +1589,7 @@ function renderFornecedores(){
     return `
     <tr class="main-row">
       <td>
-        ${temDocs ? `<button class="icon-btn" title="Documentações" onclick="toggleExpandFornecedor('${f.id}')">${isOpen ? '▾' : '▸'}</button>` : ''}
+        ${temDocs ? `<button class="icon-btn" title="Documentações" ${acao('toggleExpandFornecedor', f.id)}>${isOpen ? '▾' : '▸'}</button>` : ''}
       </td>
       <td data-label="Razão social">${escapeHtml(f.razaoSocial)}</td>
       <td data-label="Material">${escapeHtml(f.material) || '—'}</td>
@@ -1583,8 +1600,8 @@ function renderFornecedores(){
       <td data-label="Contadores">${contadores}${pendLine}</td>
       <td data-label="">
         <div class="row-actions">
-          <button class="icon-btn" title="Editar" onclick="openFornecedorEdit('${f.id}')">✎</button>
-          <button class="icon-btn" title="Excluir" onclick="removeFornecedor('${f.id}')">✕</button>
+          <button class="icon-btn" title="Editar" ${acao('openFornecedorEdit', f.id)}>✎</button>
+          <button class="icon-btn" title="Excluir" ${acao('removeFornecedor', f.id)}>✕</button>
         </div>
       </td>
     </tr>${detailRow}`;
@@ -1639,7 +1656,7 @@ function buildReportCard(f){
     : '';
 
   return `
-  <div class="report-card rc-${f.status}">
+  <div class="report-card rc-${escapeHtml(f.status)}">
     <h4>${escapeHtml(f.razaoSocial)}</h4>
     <div class="report-meta">
       Material: ${escapeHtml(f.material) || '—'}<br>
@@ -1883,9 +1900,9 @@ function renderDocList(){
   empty.style.display = 'none';
   list.innerHTML = docItems.map((d, idx) => `
     <div class="doc-item ${!d.pendente ? 'resolved' : ''}">
-      <input type="checkbox" ${!d.pendente ? 'checked' : ''} onchange="toggleDocItem(${idx})">
+      <input type="checkbox" ${!d.pendente ? 'checked' : ''} ${acao('toggleDocItem', idx)}>
       <label>${escapeHtml(d.nome)}</label>
-      <button class="icon-btn" title="Remover" onclick="removeDocItem(${idx})">✕</button>
+      <button class="icon-btn" title="Remover" ${acao('removeDocItem', idx)}>✕</button>
     </div>
   `).join('');
 }
@@ -2033,7 +2050,7 @@ const CT_STATUS_LABELS = {
 const FORNECEDOR_STATUS_VALIDOS = ['aprovado', 'aguardando_aprovacao', 'documentacao_pendente'];
 
 function ctStatusTagHtml(status){
-  return `<span class="tag ct-${status}">${CT_STATUS_LABELS[status] || status}</span>`;
+  return `<span class="tag ct-${escapeHtml(status)}">${escapeHtml(CT_STATUS_LABELS[status] || status)}</span>`;
 }
 
 function matchFornecedoresPorMaterial(materialStr){
@@ -2111,8 +2128,8 @@ function renderContratacoes(){
       <td data-label="Cronômetro">${clockHtml(calc)}</td>
       <td data-label="">
         <div class="row-actions">
-          <button class="icon-btn" title="Editar" onclick="openContratacaoEdit('${c.id}')">✎</button>
-          <button class="icon-btn" title="Excluir" onclick="removeContratacao('${c.id}')">✕</button>
+          <button class="icon-btn" title="Editar" ${acao('openContratacaoEdit', c.id)}>✎</button>
+          <button class="icon-btn" title="Excluir" ${acao('removeContratacao', c.id)}>✕</button>
         </div>
       </td>
     </tr>`;
@@ -2370,8 +2387,8 @@ async function abrirListaNuvem(){
           <div class="match-cnpj">${c.criadoEm ? c.criadoEm.toLocaleDateString('pt-BR') + ' ' + c.criadoEm.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : ''}</div>
         </div>
         <div style="display:flex; gap:6px;">
-          <button class="btn small secondary" onclick="carregarCopiaNuvem('${c.id}')">Carregar</button>
-          <button class="icon-btn" title="Excluir cópia" onclick="excluirCopiaNuvem('${c.id}')">✕</button>
+          <button class="btn small secondary" ${acao('carregarCopiaNuvem', c.id)}>Carregar</button>
+          <button class="icon-btn" title="Excluir cópia" ${acao('excluirCopiaNuvem', c.id)}>✕</button>
         </div>
       </div>
     `).join('');
